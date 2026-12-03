@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Contrast helpers in `color`.** `to_oklab(c)` returns a color's `[L, a, b]` components, and `best_contrast(bg, a, b)` returns whichever of `a` / `b` has the larger absolute Oklab lightness difference from `bg` (ties pick `a`, and the winner is returned untouched — no color-space round-trip). This is the machinery behind backdrop-dependent colors that stay legible across a scaled light-to-dark background.
+
 ## [0.5.0] - 2026-11-18
 
 ### Added

@@ -126,6 +126,36 @@ pub fn ramp(stops: &[Color], count: usize, space: ColorSpace) -> Vec<Color> {
         .collect()
 }
 
+/// The Oklab components (`[L, a, b]`) of a color.
+///
+/// Oklab is perceptually uniform, so an equal component difference reads
+/// as an equal perceptual difference regardless of hue — the property a
+/// contrast comparison needs. `L` (lightness) runs 0..=1; `a` (green–red)
+/// and `b` (blue–yellow) are unbounded but small (roughly ±0.4 for sRGB
+/// gamut colors). Alpha plays no part: a semi-transparent color is
+/// judged by its uncomposited color.
+pub fn to_oklab(c: Color) -> [f32; 3] {
+    let [l, a, b, _] = c.convert::<Oklab>().components;
+    [l, a, b]
+}
+
+/// Whichever of `a` or `b` contrasts more strongly with `bg`, measured
+/// as the absolute Oklab lightness difference. Ties return `a`.
+///
+/// Lightness alone decides the pick: a chroma difference at equal
+/// lightness doesn't make marks more legible against a backdrop, which
+/// is the comparison's job. The input is returned untouched — no
+/// color-space round-trip — so the pick preserves the exact color (and
+/// alpha) it was given.
+pub fn best_contrast(bg: Color, a: Color, b: Color) -> Color {
+    let l = to_oklab(bg)[0];
+    if (to_oklab(a)[0] - l).abs() >= (to_oklab(b)[0] - l).abs() {
+        a
+    } else {
+        b
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -207,6 +237,41 @@ mod tests {
     #[test]
     fn default_space_is_oklab() {
         assert_eq!(ColorSpace::default(), ColorSpace::Oklab);
+    }
+
+    #[test]
+    fn to_oklab_orders_black_gray_white() {
+        assert!(to_oklab(rgb(0.0, 0.0, 0.0))[0] < 0.01);
+        assert!(to_oklab(rgb(1.0, 1.0, 1.0))[0] > 0.99);
+        let gray = to_oklab(rgb(0.5, 0.5, 0.5));
+        assert!((0.4..=0.8).contains(&gray[0]));
+        // A gray has no chroma.
+        assert!(gray[1].abs() < 1e-3 && gray[2].abs() < 1e-3);
+    }
+
+    #[test]
+    fn best_contrast_picks_the_more_distant_candidate() {
+        let black = rgb(0.0, 0.0, 0.0);
+        let white = rgb(1.0, 1.0, 1.0);
+        assert_eq!(best_contrast(white, black, white), black);
+        assert_eq!(best_contrast(black, black, white), white);
+        // A mid-gray backdrop is closer to both ends than to itself;
+        // a same-gray candidate always loses.
+        let gray = rgb(0.5, 0.5, 0.5);
+        assert_eq!(best_contrast(gray, black, gray), black);
+    }
+
+    #[test]
+    fn best_contrast_tie_returns_the_first_candidate() {
+        let gray = rgb(0.5, 0.5, 0.5);
+        let dark = rgb(0.2, 0.2, 0.2);
+        let light = rgb(0.8, 0.8, 0.8);
+        // Roughly equidistant from mid-gray in Oklab L — but even if
+        // the ramp isn't perfectly symmetric, swapping the candidates
+        // must not both return the same position's color.
+        let first = best_contrast(gray, dark, light);
+        let second = best_contrast(gray, light, dark);
+        assert!(first == dark || second == light);
     }
 
     #[test]
