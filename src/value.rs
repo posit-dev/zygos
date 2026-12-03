@@ -327,6 +327,16 @@ pub enum Value {
     /// consumer (in hephaestus, the geom's channel). Opaque to scales:
     /// `as_number` does not project it, so scale training rejects it.
     Relative(f64),
+
+    /// A choice between two colors, settled by whichever contrasts
+    /// more strongly with the backdrop the consumer paints it on (see
+    /// [`crate::color::best_contrast`]). Not a color itself:
+    /// [`Self::as_color`] returns `None` for it, and scales reject it —
+    /// it flows through scale-bypassing (raw) color channels to
+    /// consumers that know their backdrop. The `Arc` keeps the variant
+    /// at pointer width like the other heap payloads; two inline
+    /// `Color`s would widen every `Value` for a rare case.
+    Contrast(Arc<(Color, Color)>),
 }
 
 impl Value {
@@ -379,6 +389,22 @@ impl Value {
         } else {
             None
         }
+    }
+
+    /// The two candidates of a [`Value::Contrast`]; `None` for any
+    /// other variant.
+    pub fn as_color_choice(&self) -> Option<(Color, Color)> {
+        if let Value::Contrast(pair) = self {
+            Some(**pair)
+        } else {
+            None
+        }
+    }
+
+    /// A choice between two colors, settled against the consumer's
+    /// backdrop at draw time — see [`Value::Contrast`].
+    pub fn contrast(a: Color, b: Color) -> Self {
+        Value::Contrast(Arc::new((a, b)))
     }
 
     /// Borrow as a `&str` if this is a [`Value::String`]; else `None`.
@@ -465,6 +491,7 @@ impl Value {
             // pointers fall through to structural comparison.
             (Brush(a), Brush(b)) => Arc::ptr_eq(a, b) || a.key_eq(b),
             (Relative(a), Relative(b)) => canonical_f64_bits(*a) == canonical_f64_bits(*b),
+            (Contrast(a), Contrast(b)) => Arc::ptr_eq(a, b) || **a == **b,
             _ => false,
         }
     }
@@ -508,6 +535,17 @@ impl Value {
                 b.key_hash(state);
             }
             Value::Relative(f) => canonical_f64_bits(*f).hash(state),
+            Value::Contrast(pair) => {
+                // Component-wise, like `Value::Color`: `peniko::Color`
+                // has no `Hash` impl.
+                for c in [pair.0, pair.1] {
+                    let [r, g, b, a] = c.components;
+                    canonical_f32_bits(r).hash(state);
+                    canonical_f32_bits(g).hash(state);
+                    canonical_f32_bits(b).hash(state);
+                    canonical_f32_bits(a).hash(state);
+                }
+            }
         }
     }
 }
@@ -1082,6 +1120,36 @@ mod tests {
         let c = Color::new([1.0, 0.5, 0.25, 1.0]);
         let v: Value = c.into();
         assert_eq!(v.as_color(), Some(c));
+    }
+
+    #[test]
+    fn a_contrast_value_offers_its_two_candidates() {
+        let black = Color::new([0.0, 0.0, 0.0, 1.0]);
+        let white = Color::new([1.0, 1.0, 1.0, 1.0]);
+        let v = Value::contrast(black, white);
+        // A choice is not a color — it only becomes one against a
+        // backdrop, which the consumer supplies.
+        assert_eq!(v.as_color(), None);
+        assert_eq!(v.as_color_choice(), Some((black, white)));
+    }
+
+    #[test]
+    fn contrast_values_compare_and_hash_by_their_candidates() {
+        let black = Color::new([0.0, 0.0, 0.0, 1.0]);
+        let white = Color::new([1.0, 1.0, 1.0, 1.0]);
+        let a = Value::contrast(black, white);
+        let b = Value::contrast(black, white);
+        let c = Value::contrast(white, black);
+        assert!(a.key_eq(&b));
+        assert!(!a.key_eq(&c));
+        let mut h1 = std::collections::hash_map::DefaultHasher::new();
+        let mut h2 = std::collections::hash_map::DefaultHasher::new();
+        a.key_hash(&mut h1);
+        b.key_hash(&mut h2);
+        assert_eq!(
+            std::hash::Hasher::finish(&h1),
+            std::hash::Hasher::finish(&h2)
+        );
     }
 
     // ── Temporal round-trips ──
