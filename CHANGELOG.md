@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.5.1] - 2026-12-03
+
 ### Added
 
 - **`Value::Contrast(a, b)`.** A choice between two colors, settled by whichever contrasts more strongly with the backdrop the consumer paints it on — the channel-level counterpart of backdrop-aware theme colors. Not a color itself: `as_color` returns `None` and scales reject it, so it flows through scale-bypassing (raw) color channels; `as_color_choice` surfaces the two candidates, and `Value::contrast(a, b)` builds one. Equality, hashing and the default label rendering treat it structurally (a choice has no single rendering, so `default_label` returns `None`).
@@ -288,7 +290,8 @@ as a standalone leaf crate.
   behind the `chrono`, `time`, and `jiff` features.
 - `Locale` as a tag carried alongside break labels.
 
-[Unreleased]: https://github.com/posit-dev/zygos/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/posit-dev/zygos/compare/v0.5.1...HEAD
+[0.5.1]: https://github.com/posit-dev/zygos/compare/v0.5.0...v0.5.1
 [0.5.0]: https://github.com/posit-dev/zygos/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/posit-dev/zygos/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/posit-dev/zygos/compare/v0.2.0...v0.3.0
