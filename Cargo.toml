@@ -37,6 +37,11 @@ geom-geojson = []
 chrono = ["dep:chrono"]
 time = ["dep:time"]
 jiff = ["dep:jiff"]
+# serde `Serialize` / `Deserialize` for the types a consumer's theme
+# carries (`Locale`, `ColorSpace`, `LinetypeStep`). `peniko/serde`
+# transitively enables `color/serde` and `kurbo/serde`, which covers the
+# `Color` (= `peniko::Color`) re-export with no derive of its own.
+serde = ["dep:serde", "peniko/serde"]
 
 [dependencies]
 # The crate's MSRV (1.86) covers the core; the optional datetime-interop
@@ -46,3 +51,5 @@ peniko = "0.6"
 chrono = { version = "0.4", default-features = false, optional = true }
 time = { version = "0.3", default-features = false, optional = true }
 jiff = { version = "0.2", default-features = false, optional = true }
+# `rc` lets `LinetypeStep::Marker`'s `Arc<str>` round-trip without a shim.
+serde = { version = "1", optional = true, features = ["derive", "rc"] }

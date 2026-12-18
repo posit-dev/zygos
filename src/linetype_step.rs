@@ -12,6 +12,7 @@ use std::sync::Arc;
 /// (NaN ≠ NaN); use [`Value::key_eq`](crate::value::Value::key_eq) /
 /// `key_hash` for the canonicalised diff-friendly comparison.
 #[derive(Clone, Debug, PartialEq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum LinetypeStep {
     /// Stroke a segment of this length along the line, then advance the
     /// cursor by the same amount. Lengths are unitless multiples of the

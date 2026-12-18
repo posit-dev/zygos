@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **`serde` feature.** `Serialize` / `Deserialize` derives on `Locale`, `ColorSpace` and `LinetypeStep`, and `peniko/serde` for the re-exported `Color`, so a consumer's theme can serialize the zygos types it carries.
+
 ## [0.5.1] - 2026-12-03
 
 ### Added
