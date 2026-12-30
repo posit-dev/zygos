@@ -79,6 +79,7 @@ pub mod patterns;
 pub mod scale_type;
 pub mod transform;
 pub mod value;
+pub mod viewport;
 
 // ─── Optional datetime-library interop ───────────────────────────────────────
 //
@@ -131,3 +132,4 @@ pub use transform::{
     transform_forward, transform_inverse, Transform, TransformKind,
 };
 pub use value::{rel, DataColumn, Date, DateTime, Duration, LinetypeStep, Rel, Time, Value};
+pub use viewport::{pan_domain, zoom_domain};

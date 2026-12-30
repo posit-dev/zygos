@@ -7,18 +7,49 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Viewport arithmetic.** `zoom_domain` and `pan_domain` in a new
+  `viewport` module — the scale-layer primitives behind zoom/pan
+  gestures. Pure functions over a continuous domain, its `Transform` and
+  its `Direction`: the caller converts a cursor position or drag
+  distance to a normalised fraction of the output span and applies the
+  returned domain. Working in *transformed* space is what makes one pair
+  of functions serve every family — a zoom on a log scale holds the
+  anchor fixed in log space, and panning a log scale multiplies rather
+  than adds. Domains stay ascending regardless of `Direction`; the
+  direction only mirrors the incoming fraction, the same convention the
+  mapping functions follow. A non-positive or non-finite zoom factor is
+  a no-op rather than a collapsed or inverted domain.
+
 ## [0.5.2] - 2026-12-21
 
 ### Added
 
-- **`serde` feature.** `Serialize` / `Deserialize` derives on `Locale`, `ColorSpace` and `LinetypeStep`, and `peniko/serde` for the re-exported `Color`, so a consumer's theme can serialize the zygos types it carries.
+- **`serde` feature.** `Serialize` / `Deserialize` derives on `Locale`,
+  `ColorSpace` and `LinetypeStep`, and `peniko/serde` for the
+  re-exported `Color`, so a consumer's theme can serialize the zygos
+  types it carries.
 
 ## [0.5.1] - 2026-12-03
 
 ### Added
 
-- **`Value::Contrast(a, b)`.** A choice between two colors, settled by whichever contrasts more strongly with the backdrop the consumer paints it on — the channel-level counterpart of backdrop-aware theme colors. Not a color itself: `as_color` returns `None` and scales reject it, so it flows through scale-bypassing (raw) color channels; `as_color_choice` surfaces the two candidates, and `Value::contrast(a, b)` builds one. Equality, hashing and the default label rendering treat it structurally (a choice has no single rendering, so `default_label` returns `None`).
-- **Contrast helpers in `color`.** `to_oklab(c)` returns a color's `[L, a, b]` components, and `best_contrast(bg, a, b)` returns whichever of `a` / `b` has the larger absolute Oklab lightness difference from `bg` (ties pick `a`, and the winner is returned untouched — no color-space round-trip). This is the machinery behind backdrop-dependent colors that stay legible across a scaled light-to-dark background.
+- **`Value::Contrast(a, b)`.** A choice between two colors, settled by
+  whichever contrasts more strongly with the backdrop the consumer
+  paints it on — the channel-level counterpart of backdrop-aware theme
+  colors. Not a color itself: `as_color` returns `None` and scales
+  reject it, so it flows through scale-bypassing (raw) color channels;
+  `as_color_choice` surfaces the two candidates, and `Value::contrast(a,
+  b)` builds one. Equality, hashing and the default label rendering
+  treat it structurally (a choice has no single rendering, so
+  `default_label` returns `None`).
+- **Contrast helpers in `color`.** `to_oklab(c)` returns a color's `[L,
+  a, b]` components, and `best_contrast(bg, a, b)` returns whichever of
+  `a` / `b` has the larger absolute Oklab lightness difference from `bg`
+  (ties pick `a`, and the winner is returned untouched — no color-space
+  round-trip). This is the machinery behind backdrop-dependent colors
+  that stay legible across a scaled light-to-dark background.
 
 ## [0.5.0] - 2026-11-18
 
